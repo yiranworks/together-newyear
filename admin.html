@@ -145,7 +145,7 @@
       const html=b64ToText(cur.content);
       if(!giftRe.test(html)){ throw new Error('文件里找不到配置行，可能被改坏了'); }
       const json=JSON.stringify({to,note}).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-      const next=html.replace(giftRe, '<script type="application/json" id="gift">'+json+'</script>');
+      const next=html.replace(giftRe, '<script type="application/json" id="gift">'+json+'<'+'/script>');
       if(next===html){ store.set('gift_cache', JSON.stringify({to,note})); setState('内容和线上一样，无需修改','ok'); $('save').disabled=false; return; }
       setState('正在发布…','');
       const p=await fetch(url,{method:'PUT',headers:{...headers(tok),'Content-Type':'application/json'},body:JSON.stringify({
