@@ -296,9 +296,7 @@ body[data-view=home] .address:before{transform:rotate(180deg)}
 <header>
  <div class="brand"><svg aria-hidden="true"><use href="#i-star"/></svg><b>2027</b><i></i><small>鲸过零点</small></div>
  <div class="topTools">
-  <button id="music" class="topBtn" title="从此设备选一首歌，音乐只在本次播放使用"><svg aria-hidden="true"><use href="#i-note"/></svg><span id="soundName">选音乐</span></button>
-  <input hidden id="localFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg">
-  <button id="full" class="topBtn iconOnly" aria-label="切换全屏" title="切换全屏"><svg aria-hidden="true"><use href="#i-max"/></svg></button>
+    <button id="full" class="topBtn iconOnly" aria-label="切换全屏" title="切换全屏"><svg aria-hidden="true"><use href="#i-max"/></svg></button>
  </div>
 </header>
 <main id="welcome">
@@ -306,49 +304,16 @@ body[data-view=home] .address:before{transform:rotate(180deg)}
  <h1>一起跨年</h1>
  <div class="actions">
   <button class="primary" id="play"><svg aria-hidden="true"><use href="#i-play"/></svg>点亮烟花</button>
-  <button class="secondary" id="personal"><svg aria-hidden="true"><use href="#i-edit"/></svg>写祝福</button>
  </div>
 </main>
-<button type="button" id="resetRig">回到原视角</button><div id="hint">点按放烟花　·　暂停后可拖动画面</div>
 <section class="hud" aria-label="播放控制">
  <button id="pause" aria-label="暂停" title="播放或暂停"><svg aria-hidden="true"><use id="pauseIcon" href="#i-pause"/></svg></button>
  <button id="restart" aria-label="重播" title="重播"><svg aria-hidden="true"><use href="#i-restart"/></svg></button>
  <input id="seek" title="播放进度" aria-label="播放进度" type="range" min="0" max="30.048" step=".016" value="0">
  <time id="readout">00:00</time>
- <button id="again" title="写祝福" aria-label="写祝福"><svg aria-hidden="true"><use href="#i-edit"/></svg><span class="caption">写祝福</span></button>
  <button id="home" aria-label="回到首页" title="回到首页"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
 </section>
-<dialog id="editor" aria-labelledby="editTitle">
- <button class="iconOnly close" id="closeEditor" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
- <form id="giftForm">
-  <h2 id="editTitle">把谁的名字写进烟花？</h2>
-  <div class="field"><label for="to">烟花里的名字<output id="n1"></output></label><input id="to" autocomplete="off" enterkeyhint="next" required placeholder="你的名字"></div>
-  <div class="field"><label for="note">最后一句祝福<output id="n2"></output></label><input id="note" autocomplete="off" enterkeyhint="done" required placeholder="明年也一起看吧"></div>
-  <button id="withDB" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg>用豆包工作写一句<span aria-hidden="true"> ›</span></button>
-  <label id="breakRow" hidden>分行<select id="division" aria-label="选择祝福的换行位置"></select></label>
-  <div class="actions">
-   <button class="primary" type="submit">预览烟花</button>
-   <button class="secondary" id="save" type="button"><svg aria-hidden="true"><use href="#i-save"/></svg>保存网页</button>
-  </div>
-  <button id="link" type="button" hidden>复制专属链接</button>
-  <p class="note">保存后，把 HTML 文件发给对方，用浏览器打开。自选音乐只在本机播放，不写入文件。</p>
-  <div id="err" role="status"></div>
- </form>
- <section id="helper" hidden>
-  <h2 id="helperTitle">用豆包工作写一句</h2>
-  <label for="promptText">把这段指令发给豆包工作</label>
-  <textarea id="promptText" spellcheck="false" rows="6" aria-label="给豆包工作的指令"></textarea>
-  <button type="button" id="copyText">复制指令</button>
-  <label for="reply">把回复贴到这里</label>
-  <textarea id="reply" rows="2" maxlength="1200" autocomplete="off" placeholder="可以贴整行回复，也可以只贴一句祝福"></textarea>
-  <div class="actions">
-    <button type="button" class="primary" id="applyText">填入祝福</button>
-    <button type="button" class="secondary" id="returnEdit">返回</button>
-  </div>
-  <p class="note">可以在指令里加一件你们想一起做的事。网页不会自动发送消息。</p>
-  <div id="replyStatus" role="status"></div>
- </section>
-</dialog>
+
 <div role="status" id="toast"></div>
 <script>
 'use strict';
@@ -4476,7 +4441,7 @@ function idle(){
       engine.draw(anim,true);
       lastFrame=n;
    }
-   if(!reduceMotion&&!$('editor').open)raf=requestAnimationFrame(idleFrame)
+   if(!reduceMotion)raf=requestAnimationFrame(idleFrame)
  }
  idleFrame(t0);
 }
@@ -4562,7 +4527,6 @@ function hookOrbit(){
  for(let evt of ['pointerup','lostpointercapture','pointercancel'])canvas.addEventListener(evt,e=>points.delete(e.pointerId));
  canvas.addEventListener('wheel',e=>{if(allow()){e.preventDefault();step(0,0,Math.exp(clamp(e.deltaY*.0012,-.33,.33)))}},{passive:false});
  canvas.addEventListener('dblclick',()=>{if(allow())resetRig()});
- $('resetRig').onclick=()=>resetRig();
 }
 function inputSize(){
  $('n1').textContent=count($('to').value)+' / 6';
@@ -4670,36 +4634,10 @@ function chooseSong(){
  $('localFile').value='';
 }
 function connect(){
- $('withDB').onclick=openGuide;$('copyText').onclick=copyGuide;
- $('returnEdit').onclick=returnGuide;$('applyText').onclick=readReply;
- $('promptText').oninput=()=>$('copyText').textContent='复制指令';
- $('reply').oninput=()=>$('replyStatus').textContent='';
  $('play').onclick=()=>begin();
  $('pause').onclick=toggle;
  $('restart').onclick=()=>begin();
  $('home').onclick=idle;
- $('music').onclick=()=>$('localFile').click();$('localFile').onchange=chooseSong;
- $('personal').onclick=$('again').onclick=edit;
- $('to').oninput=$('note').oninput=inputSize;
- $('closeEditor').onclick=closeEdit;
- $('editor').oncancel=e=>{e.preventDefault();if(!$('helper').hidden)returnGuide();else closeEdit()};
- $('editor').addEventListener('click',e=>{
-    if(e.target!==$('editor'))return;
-    const r=$('editor').getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeEdit();
- });
- $('save').onclick=save;
- $('link').onclick=async()=>{
-   const d=formData();if(!d)return;
-   let link=location.origin+location.pathname+'#'+new URLSearchParams(d).toString();
-   try{await navigator.clipboard.writeText(link);$('err').textContent='专属链接已复制。打开链接的人可以看到名字和祝福。'}
-   catch{let a=document.createElement('input');a.readOnly=true;a.value=link;$('err').replaceChildren(a);a.select()}
- };
- $('giftForm').onsubmit=e=>{
-    e.preventDefault();const d=formData();if(!d)return;
-    Object.assign(gift,d);
-    wasPlaying=false;$('editor').close();newScore();begin();
- };
  $('seek').onpointerdown=()=>{dragging=true;beforeSeek=view==='play';if(beforeSeek)stop();controls()};
  $('seek').oninput=()=>{
    const prev=view==='play';
@@ -4721,7 +4659,7 @@ function connect(){
    else await document.exitFullscreen();
  }catch{info('当前浏览器不支持全屏。')}};
  window.addEventListener('keydown',e=>{
-   if($('editor').open||view==='loading')return;
+   if(view==='loading')return;
    if(e.code==='Space'&&!(e.target instanceof HTMLInputElement)){e.preventDefault();toggle()}
    if(e.key==='Escape'&&!document.fullscreenElement&&view!=='home')idle();
    if(e.key==='Tab')controls();
@@ -4729,11 +4667,11 @@ function connect(){
  window.addEventListener('pointermove',()=>{if(view==='play')controls()},{passive:true});
  window.addEventListener('pointerdown',controls,{passive:true});
  canvas.addEventListener('click',pop);
- window.addEventListener('resize',()=>{clearTimeout(aspectToken);aspectToken=setTimeout(()=>{if(!$('editor').open)fit()},150)});
+ window.addEventListener('resize',()=>{clearTimeout(aspectToken);aspectToken=setTimeout(fit,150)});
  document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
        if(view==='play')stop();else if(view==='home')cancelAnimationFrame(raf)
-    }else if(view==='home'&&!$('editor').open)idle()
+    }else if(view==='home')idle()
  });
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(view==='play')stop();else halt();info('画面正在恢复…')});
  canvas.addEventListener('webglcontextrestored',()=>launch(false));
