@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1b">
+<title>一起跨年 · 编辑</title>
+<style>
+  :root{color-scheme:dark;--paper:#fff5df;--gold:#ffda98;--shade:#0b1124;--line:#ffffff1f;--ok:#9be7b0;--bad:#ff9d9d}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:radial-gradient(1200px 700px at 70% -10%,#16233f 0%,#070d1b 60%,#040813 100%);color:var(--paper);
+       font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:28px 18px 60px;display:flex;justify-content:center}
+  main{width:min(560px,100%)}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:.06em;color:#fff1d6}
+  p.sub{margin:0 0 22px;color:#cfc6b6;font-size:14px;line-height:1.7}
+  .card{background:#0d152aeb;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;backdrop-filter:blur(8px)}
+  label{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--gold);margin-bottom:8px;letter-spacing:.05em}
+  label output{font-size:12px;color:#a89f8f}
+  input[type=text],input[type=password]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;color:var(--paper);
+       padding:0 14px;font-size:16px;outline:none}
+  input:focus{border-color:#ffda9877;box-shadow:0 0 0 3px #ffda9826}
+  .field{margin-bottom:18px}
+  .row{display:flex;gap:12px;align-items:center;margin-top:6px}
+  button{cursor:pointer;height:46px;border-radius:12px;border:1px solid transparent;font-size:16px;padding:0 20px;letter-spacing:.04em}
+  button.primary{background:#f4eee2;color:#22304d;font-weight:600;box-shadow:0 6px 28px #a3c7ff33}
+  button.primary:disabled{opacity:.55;cursor:default}
+  button.ghost{background:#ffffff0f;color:var(--paper);border-color:var(--line)}
+  .status{margin-top:14px;font-size:14px;line-height:1.7;min-height:22px}
+  .status.ok{color:var(--ok)} .status.bad{color:var(--bad)}
+  .hint{font-size:13px;color:#a89f8f;line-height:1.8;margin:10px 0 0}
+  .hint a{color:var(--gold)}
+  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .links a{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--line);
+       color:var(--paper);text-decoration:none;font-size:14px;background:#ffffff0c}
+  .tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .tools button{height:32px;padding:0 12px;font-size:12px;border-radius:8px;background:#ffffff0c;border:1px solid var(--line);color:#cfc6b6}
+  .preview{margin-top:10px;font-size:14px;color:#e9dfca;line-height:1.8}
+  .preview b{color:var(--gold);font-weight:500}
+  code{background:#ffffff12;padding:1px 6px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>一起跨年 · 编辑</h1>
+  <p class="sub">改「烟花里亮起的名字」和「片尾那句话」，保存后自动发布到 <code>yiranworks.github.io/together-newyear</code>，约半分钟生效。</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="to">烟花里的名字<output id="n1">0 / 6</output></label>
+      <input id="to" type="text" autocomplete="off" placeholder="例如：阿宁">
+    </div>
+    <div class="field">
+      <label for="note">最后一句祝福<output id="n2">0 / 10</output></label>
+      <input id="note" type="text" autocomplete="off" placeholder="例如：明年也一起看吧">
+    </div>
+    <div class="preview" id="preview"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="primary" id="save">保存并发布</button>
+      <span id="state" class="status" role="status"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tools">
+      <label for="token" style="margin:0">GitHub 令牌（只保存在本设备浏览器）</label>
+      <button type="button" id="clearToken">清除</button>
+    </div>
+    <input id="token" type="password" autocomplete="off" placeholder="ghp_ 开头的经典令牌，勾选 repo">
+    <p class="hint">第一次用需要填一次令牌，之后本设备会记住。生成方法：用 yiranworks 登录 GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic) → 勾选 <b>repo</b> 即可。</p>
+    <div class="links">
+      <a href="./" target="_blank" id="viewLink">打开页面预览</a>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+(()=>{
+  const OWNER='yiranworks', REPO='together-newyear', FILE='index.html', BRANCH='main';
+  const API='https://api.github.com';
+  const $=id=>document.getElementById(id);
+  const clean=s=>String(s||'').replace(/[\u0000-\u001f\u007f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim();
+  const count=s=>Array.from(clean(s)).length;
+  const store={get:k=>{try{return localStorage.getItem(k)||''}catch{return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+
+  $('token').value=store.get('gh_token');
+  const cached=store.get('gift_cache');
+  if(cached){try{const g=JSON.parse(cached);if(g.to)$('to').value=g.to;if(g.note)$('note').value=g.note}catch{}}
+  refresh();
+
+  function refresh(){
+    $('n1').textContent=count($('to').value)+' / 6';
+    $('n2').textContent=count($('note').value)+' / 10';
+    const t=clean($('to').value), n=clean($('note').value);
+    $('preview').innerHTML=t||n?('预览：<b>致 '+esc(t||'…')+'</b>　片尾：<b>'+esc(n||'…')+'</b>'):'';
+  }
+  function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+  function setState(msg, cls){ $('state').textContent=msg; $('state').className='status'+(cls?' '+cls:''); }
+  $('to').oninput=$('note').oninput=refresh;
+  $('clearToken').onclick=()=>{ store.del('gh_token'); $('token').value=''; setState('已清除本设备保存的令牌',''); };
+  $('token').onchange=()=>{ store.set('gh_token', $('token').value.trim()); setState('令牌已保存到本设备','ok'); };
+
+  const headers=tok=>{ const h={ 'Accept':'application/vnd.github+json' }; if(tok)h.Authorization='Bearer '+tok; return h; };
+  const b64ToText=b64=>{ const bin=atob(b64.replace(/\s/g,'')); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i); return new TextDecoder('utf-8').decode(bytes); };
+  function textToB64(text){
+    const bytes=new TextEncoder().encode(text); let bin=''; const CH=0x8000;
+    for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null, bytes.subarray(i,i+CH));
+    return btoa(bin);
+  }
+  const giftRe=/<script type="application\/json" id="gift">[\s\S]*?<\/script>/;
+
+  function parseGift(html){
+    const m=html.match(/<script type="application\/json" id="gift">([\s\S]*?)<\/script>/);
+    if(!m)return null;
+    try{return JSON.parse(m[1])}catch{return null}
+  }
+
+  // 读取线上当前配置，自动填入输入框
+  (async()=>{
+    try{
+      const tok=store.get('gh_token');
+      const r=await fetch(`${API}/repos/${OWNER}/${REPO}/contents/${FILE}?ref=${BRANCH}&t=${Date.now()}`,{headers:headers(tok),cache:'no-store'});
+      if(!r.ok)return;
+      const j=await r.json();
+      const g=parseGift(b64ToText(j.content));
+      if(g&&(!$('to').value&&!$('note').value)){ $('to').value=g.to||''; $('note').value=g.note||''; refresh(); }
+    }catch{}
+  })();
+
+  $('save').onclick=async()=>{
+    const to=clean($('to').value), note=clean($('note').value);
+    if(!to||count(to)>6){ setState('名字请写 1 到 6 个字','bad'); $('to').focus(); return; }
+    if(!note||count(note)>10){ setState('祝福请写 1 到 10 个字','bad'); $('note').focus(); return; }
+    const tok=$('token').value.trim();
+    if(!tok){ setState('请先在下面填一次 GitHub 令牌','bad'); $('token').focus(); return; }
+    store.set('gh_token', tok);
+    $('save').disabled=true; setState('正在读取…','');
+    try{
+      const url=`${API}/repos/${OWNER}/${REPO}/contents/${FILE}`;
+      const g=await fetch(url+`?ref=${BRANCH}&t=${Date.now()}`,{headers:headers(tok),cache:'no-store'});
+      if(g.status===401){ throw new Error('令牌无效或已过期，请重新生成一个'); }
+      if(g.status===403){ throw new Error('令牌没有权限：需要勾选 repo 的经典令牌（或 Contents 读写权限）'); }
+      if(!g.ok){ throw new Error('读取文件失败（'+g.status+'）'); }
+      const cur=await g.json();
+      const html=b64ToText(cur.content);
+      if(!giftRe.test(html)){ throw new Error('文件里找不到配置行，可能被改坏了'); }
+      const json=JSON.stringify({to,note}).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+      const next=html.replace(giftRe, '<script type="application/json" id="gift">'+json+'</script>');
+      if(next===html){ store.set('gift_cache', JSON.stringify({to,note})); setState('内容和线上一样，无需修改','ok'); $('save').disabled=false; return; }
+      setState('正在发布…','');
+      const p=await fetch(url,{method:'PUT',headers:{...headers(tok),'Content-Type':'application/json'},body:JSON.stringify({
+        message:`更新名字与祝福：${to} / ${note}`, content:textToB64(next), sha:cur.sha, branch:BRANCH
+      })});
+      const pj=await p.json().catch(()=>({}));
+      if(!p.ok){ throw new Error(pj.message?('发布失败：'+pj.message):('发布失败（'+p.status+'）')); }
+      store.set('gift_cache', JSON.stringify({to,note}));
+      setState('已发布！约 30～60 秒后生效，可点下面链接查看','ok');
+    }catch(e){
+      setState(e.message||'出错了，请重试','bad');
+    }
+    $('save').disabled=false;
+  };
+})();
+</script>
+</body>
+</html>
